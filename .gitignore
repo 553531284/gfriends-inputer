@@ -1,0 +1,42 @@
+.idea/
+
+
+# PyInstaller 打包产物
+temp/
+build/
+dist/
+dist.tmp/
+*.spec
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+
+# AI coding assistant directories
+.atomcode/
+.claude/
+.cursor/
+.copilot/
+.aider*
+.continue/
+.codeium/
+.windsurf/
+.tabnine/
+.trae/
+.gemini/
+.claude.json
+CLAUDE.md.bak
+.mcp.json
+
+# WorkBuddy 项目数据
+.workbuddy/

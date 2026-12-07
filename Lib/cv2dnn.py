@@ -1,8 +1,20 @@
-import os, logging
+import os, sys, logging
 from PIL import Image
 from traceback import format_exc
 
 logger = logging.getLogger()
+opencv_dnn_model = None
+opencv_dnn_error = ''
+
+
+def warn(msg):
+    logger.warning(msg)
+    print(msg)
+    # 后台 / crontab 场景没有 tty，input() 会抛 EOFError 或永久阻塞，不能无脑等待
+    if sys.stdin and sys.stdin.isatty():
+        input('Press Enter to continue...')
+
+
 try:
     import cv2
     import numpy as np
@@ -18,18 +30,19 @@ try:
         opencv_dnn_model = cv2.dnn.readNetFromTensorflow(pb_path, pbtxt_path)
         logger.info('OpenCV 初始化成功')
     else:
-        logger.warning('OpenCV 初始化失败：Lib 库文件缺失。')
-        print('OpenCV 初始化失败：Lib 库文件缺失。')
-        print('建议重新下载程序，强制运行可能引发异常。')
-        input('Press Enter to continue...')
-except cv2.error:
-    logger.warning('OpenCV 初始化失败：' + format_exc().replace('\n', ''))
-    print('OpenCV 初始化失败，有可能是 CPU 或系统不兼容。')
-    print('建议重新下载程序或关闭本地 AI 功能，强制运行可能引发异常。')
-    input('Press Enter to continue...')
+        opencv_dnn_error = 'Lib 库文件缺失'
+        warn('OpenCV 初始化失败：Lib 库文件缺失。请确认 Lib 目录与程序放在同一文件夹，否则请关闭本地 AI 功能。')
+except Exception:
+    # 不能只捕获 cv2.error：import cv2 本身就失败时（例如无头环境缺少 libGL.so.1），
+    # cv2 这个名字还没有绑定，except cv2.error 会再抛 NameError 直接把整个程序终止。
+    opencv_dnn_error = format_exc()
+    logger.warning('OpenCV 初始化失败：' + opencv_dnn_error.replace('\n', ''))
+    warn('OpenCV 初始化失败，可能是系统缺少依赖（如 libGL）或 CPU 不兼容。将自动降级为普通裁剪。')
 
 
 def find_faces(img):
+    if opencv_dnn_model is None:
+        raise RuntimeError('OpenCV 模型未就绪：' + (opencv_dnn_error or '未知原因'))
     # 传递路径：等效于 cv2.imread，但支持文件名中文，仅支持 RGB 图像；np.fromfile 读取为数组，cv2.imdecode 解码为图像
     # img = np.fromfile(path, dtype=np.uint8)
     # img = cv2.imdecode(img, -1)
